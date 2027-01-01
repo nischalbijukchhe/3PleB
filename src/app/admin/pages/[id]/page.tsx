@@ -6,6 +6,8 @@ import { SeoFields } from "@/components/admin/SeoFields";
 import { SectionEditor } from "@/components/admin/SectionEditor";
 import { changePageStatus, deletePage, duplicatePage, restoreRevision, savePage } from "@/app/admin/actions";
 import { StatusOptions } from "@/components/admin/StatusOptions";
+import { formatAdminTime } from "@/lib/format";
+import type { ContentBlock } from "@/lib/blocks";
 
 export default async function EditPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePermission("pages.read");
@@ -13,6 +15,10 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
   const page = await prisma.page.findUnique({ where: { id }, include: { sections: { orderBy: { sortOrder: "asc" } } } });
   if (!page) notFound();
   const revisions = await prisma.contentRevision.findMany({ where: { entityType: "page", entityId: id }, orderBy: { createdAt: "desc" }, take: 8 });
+  const [media, reusable] = await Promise.all([
+    prisma.mediaAsset.findMany({ where: { kind: "IMAGE" }, orderBy: { createdAt: "desc" }, take: 100 }),
+    prisma.reusableBlock.findMany({ orderBy: { name: "asc" } }),
+  ]);
   const canWrite = user.permissions.includes("pages.write");
   return (
     <div className="stack">
@@ -29,7 +35,11 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
           <label>Slug<input name="slug" defaultValue={page.slug} required /></label>
           <label>Template<input name="template" defaultValue={page.template} /></label>
           <label>Schedule publication<input type="datetime-local" name="scheduledAt" defaultValue={page.scheduledAt ? page.scheduledAt.toISOString().slice(0, 16) : ""} /></label>
-          <SectionEditor initial={page.sections.map((section) => ({ type: section.type, visible: section.visible, config: section.config as Record<string, unknown> }))} />
+          <SectionEditor
+            initial={page.sections.map((section) => ({ type: section.type, visible: section.visible, config: section.config as Record<string, unknown> }))}
+            media={media.map((item) => ({ id: item.id, name: item.originalName }))}
+            reusable={reusable.map((item) => ({ id: item.id, name: item.name, blocks: item.blocks as ContentBlock[] }))}
+          />
           <SeoFields values={page} />
           <button className="button" type="submit">Save</button>
         </form>
@@ -51,7 +61,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
         <ul>
           {revisions.map((revision) => (
             <li key={revision.id}>
-              {revision.createdAt.toISOString()} · {revision.note || "Saved"}
+              {formatAdminTime(revision.createdAt)} · {revision.note || "Saved"}
               {canWrite ? (
                 <form action={restoreRevision} style={{ display: "inline" }}>
                   <CsrfField />

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { formatAdminTime } from "@/lib/format";
 
 export default async function DashboardPage() {
   await requirePermission("dashboard.read");
@@ -52,7 +53,7 @@ export default async function DashboardPage() {
           <h2>Recent content modifications</h2>
           <ul>
             {recentPages.map((page) => (
-              <li key={page.id}><a href={`/admin/pages/${page.id}`}>{page.title}</a> · {page.status} · {page.updatedAt.toISOString()}</li>
+              <li key={page.id}><a href={`/admin/pages/${page.id}`}>{page.title}</a> · {page.status} · {formatAdminTime(page.updatedAt)}</li>
             ))}
           </ul>
         </section>

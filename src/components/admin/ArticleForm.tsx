@@ -1,12 +1,14 @@
 import { CsrfField } from "./CsrfField";
 import { SeoFields } from "./SeoFields";
 import { saveArticle } from "@/app/admin/actions";
-import { plainTextFromBlocks, parseBlocks } from "@/lib/blocks";
+import { parseBlocks, type ContentBlock } from "@/lib/blocks";
+import { ArticleBodyEditor } from "./ArticleBodyEditor";
 
 export async function ArticleForm({
   article,
   categories,
   media,
+  reusable,
 }: {
   article?: {
     id: string;
@@ -28,6 +30,7 @@ export async function ArticleForm({
   };
   categories: { id: string; name: string }[];
   media: { id: string; name: string }[];
+  reusable: { id: string; name: string; blocks: ContentBlock[] }[];
 }) {
   return (
     <form className="form" action={saveArticle}>
@@ -36,7 +39,7 @@ export async function ArticleForm({
       <label>Title<input name="title" required defaultValue={article?.title || ""} /></label>
       <label>Slug<input name="slug" defaultValue={article?.slug || ""} /></label>
       <label>Excerpt<textarea name="excerpt" required defaultValue={article?.excerpt || ""} /></label>
-      <label>Content<textarea name="body" defaultValue={article ? plainTextFromBlocks(parseBlocks(article.body)) : ""} /></label>
+      <ArticleBodyEditor initial={article ? parseBlocks(article.body) : [{ type: "paragraph", text: "" }]} media={media} reusable={reusable} />
       <label>Type
         <select name="contentType" defaultValue={article?.contentType || "article"}>
           {["article", "technology insight", "research", "news", "announcement", "product update", "case study", "whitepaper"].map((type) => (

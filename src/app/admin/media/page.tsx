@@ -29,7 +29,7 @@ export default async function MediaAdmin({ searchParams }: { searchParams: Promi
       <div className="grid">
         {assets.map((asset) => {
           const refs = usage.find((row) => row.id === asset.id)?.refs;
-          const count = (refs?.pages.length || 0) + (refs?.solutions.length || 0) + (refs?.industries.length || 0) + (refs?.articles.length || 0);
+          const count = (refs?.pages.length || 0) + (refs?.solutions.length || 0) + (refs?.industries.length || 0) + (refs?.articles.length || 0) + (refs?.reusable.length || 0);
           return (
             <article className="card" key={asset.id}>
               {asset.kind === "IMAGE" ? <img src={`/media/${asset.id}`} alt={asset.altText} /> : <p>{asset.originalName}</p>}

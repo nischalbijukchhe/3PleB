@@ -11,12 +11,21 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
   const { id } = await params;
   const article = await prisma.article.findUnique({ where: { id }, include: { tags: { include: { tag: true } } } });
   if (!article) notFound();
-  const [categories, media] = await Promise.all([prisma.articleCategory.findMany(), prisma.mediaAsset.findMany({ take: 100 })]);
+  const [categories, media, reusable] = await Promise.all([
+    prisma.articleCategory.findMany(),
+    prisma.mediaAsset.findMany({ take: 100 }),
+    prisma.reusableBlock.findMany({ orderBy: { name: "asc" } }),
+  ]);
   return (
     <div className="stack">
       <h1>{article.title}</h1>
       <p>Status: {article.status}</p>
-      <ArticleForm article={article} categories={categories} media={media.map((item) => ({ id: item.id, name: item.originalName }))} />
+      <ArticleForm
+        article={article}
+        categories={categories}
+        media={media.map((item) => ({ id: item.id, name: item.originalName }))}
+        reusable={reusable.map((item) => ({ id: item.id, name: item.name, blocks: item.blocks as never }))}
+      />
       <form className="toolbar" action={changeArticleStatus}>
         <CsrfField />
         <input type="hidden" name="id" value={article.id} />

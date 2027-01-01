@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { CsrfField } from "@/components/admin/CsrfField";
 import { SeoFields } from "@/components/admin/SeoFields";
-import { publishPlatform, savePlatform } from "@/app/admin/actions";
+import { deletePlatformCapability, deletePlatformFaq, publishPlatform, savePlatform, savePlatformCapability, savePlatformFaq } from "@/app/admin/actions";
 
 export default async function PlatformAdmin() {
   await requirePermission("dashboard.read");
@@ -33,6 +33,52 @@ export default async function PlatformAdmin() {
         <CsrfField />
         <button className="button" type="submit">Publish platform</button>
       </form>
+      <section className="stack">
+        <h2>Capabilities</h2>
+        {profile.capabilities.map((item) => (
+          <form className="form card" action={savePlatformCapability} key={item.id}>
+            <CsrfField />
+            <input type="hidden" name="id" value={item.id} />
+            <label>Group<input name="groupKey" defaultValue={item.groupKey} /></label>
+            <label>Title<input name="title" defaultValue={item.title} required /></label>
+            <label>Description<textarea name="body" defaultValue={item.body} /></label>
+            <label>Order<input name="sortOrder" type="number" defaultValue={item.sortOrder} /></label>
+            <button className="button secondary" type="submit">Save capability</button>
+            <button className="button secondary" formAction={deletePlatformCapability} type="submit">Remove capability</button>
+          </form>
+        ))}
+        <form className="form card" action={savePlatformCapability}>
+          <h3>Add capability</h3>
+          <CsrfField />
+          <label>Group<input name="groupKey" defaultValue="general" /></label>
+          <label>Title<input name="title" required /></label>
+          <label>Description<textarea name="body" /></label>
+          <label>Order<input name="sortOrder" type="number" defaultValue={profile.capabilities.length} /></label>
+          <button className="button" type="submit">Add capability</button>
+        </form>
+      </section>
+      <section className="stack">
+        <h2>FAQs</h2>
+        {profile.faqs.map((item) => (
+          <form className="form card" action={savePlatformFaq} key={item.id}>
+            <CsrfField />
+            <input type="hidden" name="id" value={item.id} />
+            <label>Question<input name="question" defaultValue={item.question} required /></label>
+            <label>Answer<textarea name="answer" defaultValue={item.answer} required /></label>
+            <label>Order<input name="sortOrder" type="number" defaultValue={item.sortOrder} /></label>
+            <button className="button secondary" type="submit">Save FAQ</button>
+            <button className="button secondary" formAction={deletePlatformFaq} type="submit">Remove FAQ</button>
+          </form>
+        ))}
+        <form className="form card" action={savePlatformFaq}>
+          <h3>Add FAQ</h3>
+          <CsrfField />
+          <label>Question<input name="question" required /></label>
+          <label>Answer<textarea name="answer" required /></label>
+          <label>Order<input name="sortOrder" type="number" defaultValue={profile.faqs.length} /></label>
+          <button className="button" type="submit">Add FAQ</button>
+        </form>
+      </section>
     </div>
   );
 }

@@ -18,7 +18,7 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  const limited = rateLimit(`enquiry:${ip}`, 8, 15 * 60 * 1000);
+  const limited = await rateLimit(`enquiry:${ip}`, 8, 15 * 60 * 1000);
   if (!limited.ok) return NextResponse.json({ error: "Too many enquiries. Try again later." }, { status: 429 });
 
   const body = await request.json().catch(() => null);

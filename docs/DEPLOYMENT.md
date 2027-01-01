@@ -68,3 +68,4 @@ The site listens on port 3000. Sign in at `/admin/login` with `SEED_SUPER_ADMIN_
 - Keep `MEDIA_LOCAL_DIR` on persistent storage, or set `MEDIA_STORAGE=s3`.
 - Publishing content calls Next.js cache revalidation. A full redeploy is not required for content changes.
 - `/admin` and `/api/admin` are disallowed in `robots.txt` and send `X-Robots-Tag: noindex`.
+- Login and enquiry rate limits are stored in PostgreSQL (`RateLimitBucket`). The limiter is shared across application instances that use the same database, and it survives a process restart. Expired rows can be deleted with `DELETE FROM "RateLimitBucket" WHERE "resetAt" < NOW();`.

@@ -97,6 +97,9 @@ function BlockView({ block }: { block: ContentBlock }) {
       </div>
     );
   }
+  if (block.type === "reusable") {
+    return <Blocks blocks={block.blocks} />;
+  }
   if (block.type === "video" && isSafeVideo(block.url)) {
     return (
       <iframe
@@ -184,6 +187,44 @@ function SectionView({ type, config }: { type: string; config: Record<string, un
       <section className="section">
         <div className="wrap">
           <Blocks blocks={config.blocks} />
+        </div>
+      </section>
+    );
+  }
+  if (type === "table") {
+    const headers = Array.isArray(config.headers) ? config.headers.map(String) : [];
+    const rows = Array.isArray(config.rows) ? (config.rows as unknown[][]).map((row) => row.map(String)) : [];
+    return (
+      <section className="section">
+        <div className="wrap">
+          {config.title ? <h2>{String(config.title)}</h2> : null}
+          <table className="table">
+            <thead><tr>{headers.map((header) => <th key={header}>{header}</th>)}</tr></thead>
+            <tbody>{rows.map((row, index) => <tr key={index}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+      </section>
+    );
+  }
+  if (type === "video") {
+    const url = String(config.url ?? "");
+    return (
+      <section className="section">
+        <div className="wrap">
+          {config.title ? <h2>{String(config.title)}</h2> : null}
+          {isSafeVideo(url) ? (
+            <iframe src={url} title={String(config.title || "Embedded video")} style={{ width: "100%", minHeight: 320, border: 0 }} allowFullScreen />
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+  if (type === "columns") {
+    return (
+      <section className="section">
+        <div className="wrap two-col">
+          <Blocks blocks={config.left} />
+          <Blocks blocks={config.right} />
         </div>
       </section>
     );

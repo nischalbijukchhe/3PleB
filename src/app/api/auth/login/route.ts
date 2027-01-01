@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const password = String(form.get("password") || "");
   const next = String(form.get("next") || "/admin");
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  const limited = rateLimit(`login:${ip}:${email}`, 8, 15 * 60 * 1000);
+  const limited = await rateLimit(`login:${ip}:${email}`, 8, 15 * 60 * 1000);
   const fail = () => NextResponse.redirect(new URL("/admin/login?error=1", request.url), 303);
 
   if (!limited.ok) return fail();

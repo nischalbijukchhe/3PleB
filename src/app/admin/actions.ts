@@ -6,7 +6,7 @@ import { ContentStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { assertCsrf, hashPassword, requirePermission, requireUser } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
-import { blocksFromPlainText } from "@/lib/blocks";
+import { blocksFromPlainText, sanitizeBlocks, sanitizeSectionConfig, SECTION_TYPES } from "@/lib/blocks";
 import { lines, slugify } from "@/lib/slug";
 import { refreshPublicContent } from "@/lib/revalidate";
 import { saveRevision } from "@/lib/revisions";
@@ -68,13 +68,15 @@ export async function savePage(form: FormData) {
     const sections = JSON.parse(sectionJson) as { type: string; visible?: boolean; config: object }[];
     await prisma.pageSection.deleteMany({ where: { pageId: page.id } });
     await prisma.pageSection.createMany({
-      data: sections.map((section, index) => ({
-        pageId: page.id,
-        type: section.type,
-        sortOrder: index,
-        visible: section.visible !== false,
-        config: section.config,
-      })),
+      data: sections
+        .filter((section) => (SECTION_TYPES as readonly string[]).includes(section.type))
+        .map((section, index) => ({
+          pageId: page.id,
+          type: section.type,
+          sortOrder: index,
+          visible: section.visible !== false,
+          config: sanitizeSectionConfig(section.type, section.config),
+        })),
     });
   }
   const snapshot = await prisma.page.findUnique({ where: { id: page.id }, include: { sections: true } });
@@ -303,7 +305,7 @@ export async function saveArticle(form: FormData) {
     title,
     slug: slugify(text(form, "slug") || title),
     excerpt: text(form, "excerpt"),
-    body: blocksFromPlainText(text(form, "body")),
+    body: text(form, "bodyBlocks") ? sanitizeBlocks(JSON.parse(text(form, "bodyBlocks"))) : blocksFromPlainText(text(form, "body")),
     contentType: text(form, "contentType") || "article",
     authorName: text(form, "authorName") || user.name,
     categoryId: text(form, "categoryId") || null,
@@ -566,4 +568,77 @@ export async function createArticleCategory(form: FormData) {
     data: { name, slug: slugify(name), seoTitle: text(form, "seoTitle"), seoDescription: text(form, "seoDescription") },
   });
   redirect("/admin/insights");
+}
+
+export async function savePlatformCapability(form: FormData) {
+  const user = await guard(form, "platform.write");
+  const profile = await prisma.platformProfile.findFirstOrThrow();
+  const id = text(form, "id");
+  const data = {
+    groupKey: text(form, "groupKey") || "general",
+    title: text(form, "title"),
+    body: text(form, "body"),
+    sortOrder: Number(text(form, "sortOrder") || 0),
+  };
+  if (!data.title) throw new Error("Title is required");
+  if (id) await prisma.platformCapability.update({ where: { id }, data });
+  else await prisma.platformCapability.create({ data: { ...data, profileId: profile.id } });
+  await writeAudit({ actorId: user.id, action: "platform.capability.save", entityType: "platform", entityId: id, summary: `Saved capability ${data.title}` });
+  refreshPublicContent();
+  redirect("/admin/platform");
+}
+
+export async function deletePlatformCapability(form: FormData) {
+  const user = await guard(form, "platform.write");
+  const id = text(form, "id");
+  await prisma.platformCapability.delete({ where: { id } });
+  await writeAudit({ actorId: user.id, action: "platform.capability.delete", entityType: "platform", entityId: id, summary: "Deleted a platform capability" });
+  refreshPublicContent();
+  redirect("/admin/platform");
+}
+
+export async function savePlatformFaq(form: FormData) {
+  const user = await guard(form, "platform.write");
+  const profile = await prisma.platformProfile.findFirstOrThrow();
+  const id = text(form, "id");
+  const data = {
+    question: text(form, "question"),
+    answer: text(form, "answer"),
+    sortOrder: Number(text(form, "sortOrder") || 0),
+  };
+  if (!data.question || !data.answer) throw new Error("Question and answer are required");
+  if (id) await prisma.platformFaq.update({ where: { id }, data });
+  else await prisma.platformFaq.create({ data: { ...data, profileId: profile.id } });
+  await writeAudit({ actorId: user.id, action: "platform.faq.save", entityType: "platform", entityId: id, summary: `Saved FAQ ${data.question}` });
+  refreshPublicContent();
+  redirect("/admin/platform");
+}
+
+export async function deletePlatformFaq(form: FormData) {
+  const user = await guard(form, "platform.write");
+  const id = text(form, "id");
+  await prisma.platformFaq.delete({ where: { id } });
+  await writeAudit({ actorId: user.id, action: "platform.faq.delete", entityType: "platform", entityId: id, summary: "Deleted a platform FAQ" });
+  refreshPublicContent();
+  redirect("/admin/platform");
+}
+
+export async function saveReusableBlock(form: FormData) {
+  const user = await guard(form, "pages.write");
+  const name = text(form, "name");
+  const blocks = sanitizeBlocks(JSON.parse(text(form, "blocks") || "[]"));
+  if (!name) throw new Error("Name is required");
+  const id = text(form, "id");
+  if (id) await prisma.reusableBlock.update({ where: { id }, data: { name, blocks } });
+  else await prisma.reusableBlock.create({ data: { name, blocks } });
+  await writeAudit({ actorId: user.id, action: "reusable.save", entityType: "reusable", entityId: id, summary: `Saved reusable block ${name}` });
+  redirect("/admin/pages");
+}
+
+export async function deleteReusableBlock(form: FormData) {
+  const user = await guard(form, "pages.write");
+  const id = text(form, "id");
+  await prisma.reusableBlock.delete({ where: { id } });
+  await writeAudit({ actorId: user.id, action: "reusable.delete", entityType: "reusable", entityId: id, summary: "Deleted a reusable block" });
+  redirect("/admin/pages");
 }

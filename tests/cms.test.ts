@@ -2,7 +2,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { hasPermission, ROLE_PERMISSIONS } from "../src/lib/permissions";
-import { blocksFromPlainText, isSafeHref, isSafeVideo } from "../src/lib/blocks";
+import { blocksFromPlainText, isSafeHref, isSafeVideo, normalizeVideoUrl, sanitizeBlocks } from "../src/lib/blocks";
+import { collectMediaIds } from "../src/lib/media-usage";
+import { formatAdminTime } from "../src/lib/format";
+import { rateLimit } from "../src/lib/rate-limit";
+import { assertMediaDeletable, mediaReferences } from "../src/lib/media-usage";
 import { nextStatuses } from "../src/lib/workflow";
 
 const prisma = new PrismaClient();
@@ -31,6 +35,19 @@ describe("content safety", () => {
     expect(isSafeHref("/contact")).toBe(true);
     expect(isSafeVideo("https://evil.example/embed")).toBe(false);
     expect(isSafeVideo("https://www.youtube.com/embed/abc")).toBe(true);
+    expect(normalizeVideoUrl("https://www.youtube.com/watch?v=abc123")).toBe("https://www.youtube.com/embed/abc123");
+    expect(sanitizeBlocks([{ type: "paragraph", text: "<script>alert(1)</script>" }])[0]).toMatchObject({ text: "scriptalert(1)/script" });
+  });
+
+  it("finds media ids inside nested page sections", () => {
+    const ids = collectMediaIds({ blocks: [{ type: "image", mediaId: "11111111-1111-4111-8111-111111111111", alt: "Mark" }] });
+    expect(ids.has("11111111-1111-4111-8111-111111111111")).toBe(true);
+  });
+
+  it("formats dashboard times without raw ISO strings", () => {
+    const formatted = formatAdminTime(new Date("2027-01-01T09:37:33.284Z"));
+    expect(formatted).toContain("2027");
+    expect(formatted).not.toContain("T09:37");
   });
 
   it("stores editor text as structured blocks", () => {
@@ -136,5 +153,47 @@ describe("database seed and publishing", () => {
     });
     expect(publicRow).not.toHaveProperty("notes");
     expect(JSON.stringify(publicRow)).not.toContain("Internal only");
+  });
+
+  it("blocks deletion of media referenced inside a published page section", async () => {
+    const asset = await prisma.mediaAsset.create({
+      data: {
+        filename: "section.webp",
+        originalName: "section.png",
+        mimeType: "image/webp",
+        kind: "IMAGE",
+        byteSize: 12,
+        storageKey: `images/section-${Date.now()}.webp`,
+        checksum: "test",
+      },
+    });
+    const page = await prisma.page.create({
+      data: {
+        title: "Section media page",
+        slug: `section-media-${Date.now()}`,
+        status: "PUBLISHED",
+        publishedAt: new Date(),
+        sections: {
+          create: [{ type: "rich", sortOrder: 0, config: { blocks: [{ type: "image", mediaId: asset.id, alt: "Section image" }] } }],
+        },
+      },
+    });
+    const refs = await mediaReferences(asset.id);
+    expect(refs.pages.some((row) => row.id === page.id && row.status === "PUBLISHED")).toBe(true);
+    await expect(assertMediaDeletable(asset.id)).rejects.toThrow(/published content/);
+    await prisma.page.delete({ where: { id: page.id } });
+    await prisma.mediaAsset.delete({ where: { id: asset.id } });
+  });
+
+  it("stores rate-limit counts in PostgreSQL", async () => {
+    const key = `test:${Date.now()}`;
+    const first = await rateLimit(key, 2, 60_000);
+    const second = await rateLimit(key, 2, 60_000);
+    const third = await rateLimit(key, 2, 60_000);
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    expect(third.ok).toBe(false);
+    const stored = await prisma.rateLimitBucket.findUnique({ where: { key } });
+    expect(stored?.count).toBe(2);
   });
 });

@@ -1,17 +1,27 @@
-type Bucket = { count: number; resetAt: number };
+import { prisma } from "./db";
 
-const buckets = new Map<string, Bucket>();
+export async function rateLimit(key: string, limit: number, windowMs: number) {
+  const now = new Date();
+  const resetAt = new Date(now.getTime() + windowMs);
 
-export function rateLimit(key: string, limit: number, windowMs: number) {
-  const now = Date.now();
-  const current = buckets.get(key);
-  if (!current || current.resetAt < now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { ok: true, remaining: limit - 1 };
+  const bumped = await prisma.rateLimitBucket.updateMany({
+    where: { key, resetAt: { gt: now }, count: { lt: limit } },
+    data: { count: { increment: 1 } },
+  });
+  if (bumped.count === 1) {
+    const current = await prisma.rateLimitBucket.findUnique({ where: { key } });
+    return { ok: true, remaining: Math.max(0, limit - (current?.count ?? limit)) };
   }
-  if (current.count >= limit) {
-    return { ok: false, remaining: 0, retryAt: current.resetAt };
+
+  const existing = await prisma.rateLimitBucket.findUnique({ where: { key } });
+  if (existing && existing.resetAt > now && existing.count >= limit) {
+    return { ok: false, remaining: 0, retryAt: existing.resetAt };
   }
-  current.count += 1;
-  return { ok: true, remaining: limit - current.count };
+
+  await prisma.rateLimitBucket.upsert({
+    where: { key },
+    update: { count: 1, resetAt },
+    create: { key, count: 1, resetAt },
+  });
+  return { ok: true, remaining: limit - 1 };
 }
