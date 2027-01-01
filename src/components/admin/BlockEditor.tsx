@@ -127,6 +127,7 @@ function BlockFields({
             {media.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
+        {block.mediaId ? <img className="media-thumb" src={`/media/${block.mediaId}?size=thumb`} alt={block.alt || "Selected image"} /> : null}
         <label>Alt text<input value={block.alt} onChange={(event) => onChange({ ...block, alt: event.target.value })} /></label>
       </>
     );

@@ -1,18 +1,13 @@
-import { notFound } from "next/navigation";
-import { PageSections } from "@/components/site/Blocks";
-import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/auth";
+import { redirect } from "next/navigation";
 
-export default async function PreviewPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePermission("pages.read");
+export default async function PreviewPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ view?: string }>;
+}) {
   const { id } = await params;
-  const page = await prisma.page.findUnique({ where: { id }, include: { sections: { orderBy: { sortOrder: "asc" } } } });
-  if (!page) notFound();
-  return (
-    <div className="stack">
-      <p className="notice">Preview of {page.title} ({page.status}). This view is not public.</p>
-      <div className="preview-frame"><PageSections sections={page.sections} /></div>
-      <div className="preview-frame mobile"><PageSections sections={page.sections} /></div>
-    </div>
-  );
+  const { view } = await searchParams;
+  redirect(`/preview/view/${id}?view=${view === "mobile" ? "mobile" : "desktop"}`);
 }

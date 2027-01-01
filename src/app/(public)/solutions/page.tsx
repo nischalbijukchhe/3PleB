@@ -18,7 +18,7 @@ export default async function SolutionsPage() {
         <div className="grid">
           {solutions.map((solution) => (
             <article className="card" key={solution.id}>
-              {solution.imageMediaId ? <img src={`/media/${solution.imageMediaId}`} alt="" /> : null}
+              {solution.imageMediaId ? <img className="media-thumb" src={`/media/${solution.imageMediaId}?size=thumb`} alt="" /> : null}
               <h2>{solution.name}</h2>
               <p>{solution.shortDescription}</p>
               <p className="muted">{solution.category?.name}</p>

@@ -11,14 +11,14 @@ export function middleware(request: NextRequest) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   }
 
-  if (pathname.startsWith("/admin") && !PUBLIC_ADMIN.has(pathname) && !session) {
+  if ((pathname.startsWith("/admin") && !PUBLIC_ADMIN.has(pathname) && !session) || (pathname.startsWith("/preview") && !session)) {
     const login = new URL("/admin/login", request.url);
     login.searchParams.set("next", pathname);
     return NextResponse.redirect(login);
   }
 
   const response = NextResponse.next();
-  if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
+  if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin") || pathname.startsWith("/preview")) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Cache-Control", "no-store");
   }
@@ -26,5 +26,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*"],
+  matcher: ["/admin/:path*", "/api/admin/:path*", "/preview/:path*"],
 };

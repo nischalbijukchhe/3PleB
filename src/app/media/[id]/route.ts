@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { readObject } from "@/lib/media-storage";
 import { mediaReferences } from "@/lib/media-usage";
 
-export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const asset = await prisma.mediaAsset.findUnique({ where: { id } });
   if (!asset) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -19,11 +20,24 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   }
 
   const key = asset.optimizedKey || asset.storageKey;
-  const buffer = await readObject(key);
+  let buffer = await readObject(key);
+  const size = new URL(request.url).searchParams.get("size");
+  if (asset.kind === "IMAGE" && size === "thumb") {
+    buffer = await sharp(buffer)
+      .resize({ width: 640, height: 400, fit: "cover" })
+      .webp({ quality: 74 })
+      .toBuffer();
+  } else if (asset.kind === "IMAGE" && size === "content") {
+    buffer = await sharp(buffer)
+      .resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 78 })
+      .toBuffer();
+  }
   return new NextResponse(buffer, {
     headers: {
       "Content-Type": asset.kind === "IMAGE" ? "image/webp" : asset.mimeType,
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "no-cache",
+      ETag: `"${asset.checksum}-${size || "full"}"`,
       "X-Content-Type-Options": "nosniff",
     },
   });

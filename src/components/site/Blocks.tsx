@@ -36,7 +36,7 @@ function BlockView({ block }: { block: ContentBlock }) {
     );
   }
   if (block.type === "image" && block.mediaId) {
-    return <img src={`/media/${block.mediaId}`} alt={block.alt || ""} />;
+    return <img className="content-image" src={`/media/${block.mediaId}?size=content`} alt={block.alt || ""} />;
   }
   if (block.type === "link" && isSafeHref(block.href)) return <a href={block.href}>{block.label}</a>;
   if (block.type === "button" && isSafeHref(block.href)) {

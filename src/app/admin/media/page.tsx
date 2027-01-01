@@ -21,20 +21,29 @@ export default async function MediaAdmin({ searchParams }: { searchParams: Promi
       </form>
       <form className="form card" action={uploadMedia}>
         <CsrfField />
+        <p>Upload a photograph or illustration. Images need to be at least 64 pixels on each side so the public site can show them clearly.</p>
         <label>File<input type="file" name="file" required accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain" /></label>
         <label>Alt text<input name="altText" /></label>
         <label>Category<input name="category" defaultValue="general" /></label>
         <button className="button" type="submit">Upload</button>
       </form>
-      <div className="grid">
+      <div className="media-grid">
         {assets.map((asset) => {
           const refs = usage.find((row) => row.id === asset.id)?.refs;
           const count = (refs?.pages.length || 0) + (refs?.solutions.length || 0) + (refs?.industries.length || 0) + (refs?.articles.length || 0) + (refs?.reusable.length || 0);
           return (
             <article className="card" key={asset.id}>
-              {asset.kind === "IMAGE" ? <img src={`/media/${asset.id}`} alt={asset.altText} /> : <p>{asset.originalName}</p>}
-              <p>{asset.originalName} · {asset.byteSize} bytes</p>
-              <p className="muted">Used by {count} records</p>
+              {asset.kind === "IMAGE" ? (
+                <img className="media-thumb" src={`/media/${asset.id}?size=thumb&v=${asset.checksum}`} alt={asset.altText || asset.originalName} width={640} height={400} />
+              ) : (
+                <p className="media-thumb media-file">{asset.originalName}</p>
+              )}
+              <p>{asset.originalName}</p>
+              <p className="muted">
+                {asset.kind === "IMAGE" && asset.width && asset.height ? `${asset.width} × ${asset.height}` : asset.kind}
+                {" · "}
+                Used by {count} records
+              </p>
               <form className="form" action={updateMedia}>
                 <CsrfField />
                 <input type="hidden" name="id" value={asset.id} />

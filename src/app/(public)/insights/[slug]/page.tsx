@@ -40,7 +40,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <div className="eyebrow">{article.category?.name || article.contentType}</div>
         <h1>{article.title}</h1>
         <p className="muted">{article.authorName}{article.publishedAt ? ` · ${article.publishedAt.toISOString().slice(0, 10)}` : ""}</p>
-        {article.featuredMediaId ? <img src={`/media/${article.featuredMediaId}`} alt="" /> : null}
+        {article.featuredMediaId ? <img className="content-image" src={`/media/${article.featuredMediaId}?size=content`} alt="" /> : null}
         <p>{article.excerpt}</p>
         <Blocks blocks={article.body} />
         <p>{article.tags.map((link) => link.tag.name).join(", ")}</p>

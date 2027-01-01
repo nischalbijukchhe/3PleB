@@ -23,39 +23,59 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="stack">
       <div className="admin-top">
-        <h1>{page.title}</h1>
-        <p>Status: {page.status}</p>
-        <a className="button secondary" href={`/admin/preview/pages/${page.id}`}>Preview</a>
+        <div>
+          <h1>{page.title}</h1>
+          <p>Status: {page.status}. Edit sections on the left. The layout preview on the right uses Purpleclone typography, colors, and buttons. Use Desktop preview or Mobile preview to open the page as visitors see it.</p>
+        </div>
+        <div className="toolbar">
+          <a className="button secondary" href={`/preview/view/${page.id}?view=desktop`}>Desktop preview</a>
+          <a className="button secondary" href={`/preview/view/${page.id}?view=mobile`}>Mobile preview</a>
+        </div>
       </div>
       {canWrite ? (
-        <form className="form" action={savePage}>
+        <form className="page-editor" action={savePage}>
           <CsrfField />
           <input type="hidden" name="id" value={page.id} />
-          <label>Title<input name="title" defaultValue={page.title} required /></label>
-          <label>Slug<input name="slug" defaultValue={page.slug} required /></label>
-          <label>Template<input name="template" defaultValue={page.template} /></label>
-          <label>Schedule publication<input type="datetime-local" name="scheduledAt" defaultValue={page.scheduledAt ? page.scheduledAt.toISOString().slice(0, 16) : ""} /></label>
+          <section className="card stack">
+            <h2>Page details</h2>
+            <label>Title<input name="title" defaultValue={page.title} required /></label>
+            <label>Web address<input name="slug" defaultValue={page.slug} required /></label>
+            <label>Page style
+              <select name="template" defaultValue={page.template}>
+                <option value="standard">Standard</option>
+                <option value="landing">Landing</option>
+              </select>
+            </label>
+            <label>Schedule publication<input type="datetime-local" name="scheduledAt" defaultValue={page.scheduledAt ? page.scheduledAt.toISOString().slice(0, 16) : ""} /></label>
+          </section>
           <SectionEditor
             initial={page.sections.map((section) => ({ type: section.type, visible: section.visible, config: section.config as Record<string, unknown> }))}
             media={media.map((item) => ({ id: item.id, name: item.originalName }))}
             reusable={reusable.map((item) => ({ id: item.id, name: item.name, blocks: item.blocks as ContentBlock[] }))}
           />
-          <SeoFields values={page} />
-          <button className="button" type="submit">Save</button>
+          <section className="card stack">
+            <h2>Search and sharing</h2>
+            <p className="muted">Optional. Leave these blank to use the page title and first paragraph.</p>
+            <SeoFields values={page} />
+          </section>
+          <button className="button" type="submit">Save page</button>
         </form>
       ) : null}
-      <form className="toolbar" action={changePageStatus}>
-        <CsrfField />
-        <input type="hidden" name="id" value={page.id} />
-        <StatusOptions current={page.status} user={user} publishPermission="pages.publish" />
-        <button className="button" type="submit">Update status</button>
-      </form>
-      {canWrite ? (
-        <div className="toolbar">
-          <form action={duplicatePage}><CsrfField /><input type="hidden" name="id" value={page.id} /><button className="button secondary" type="submit">Duplicate</button></form>
-          {!page.systemKey ? <form action={deletePage}><CsrfField /><input type="hidden" name="id" value={page.id} /><button className="button secondary" type="submit">Delete</button></form> : <p>System pages cannot be deleted.</p>}
-        </div>
-      ) : null}
+      <section className="card stack">
+        <h2>Publishing</h2>
+        <form className="toolbar" action={changePageStatus}>
+          <CsrfField />
+          <input type="hidden" name="id" value={page.id} />
+          <StatusOptions current={page.status} user={user} publishPermission="pages.publish" />
+          <button className="button" type="submit">Update status</button>
+        </form>
+        {canWrite ? (
+          <div className="toolbar">
+            <form action={duplicatePage}><CsrfField /><input type="hidden" name="id" value={page.id} /><button className="button secondary" type="submit">Duplicate</button></form>
+            {!page.systemKey ? <form action={deletePage}><CsrfField /><input type="hidden" name="id" value={page.id} /><button className="button secondary" type="submit">Delete</button></form> : <p>System pages cannot be deleted.</p>}
+          </div>
+        ) : null}
+      </section>
       <section className="card">
         <h2>Revision history</h2>
         <ul>

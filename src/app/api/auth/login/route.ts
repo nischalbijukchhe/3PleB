@@ -21,6 +21,6 @@ export async function POST(request: Request) {
   }
   await createSession(user.id);
   await writeAudit({ actorId: user.id, action: "auth.login", entityType: "user", entityId: user.id, summary: `${user.email} signed in` });
-  const destination = next.startsWith("/admin") ? next : "/admin";
+  const destination = (next.startsWith("/admin") || next.startsWith("/preview")) && !next.startsWith("//") ? next : "/admin";
   return NextResponse.redirect(new URL(destination, request.url), 303);
 }

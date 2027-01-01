@@ -104,6 +104,9 @@ export async function prepareUpload(file: File) {
     const meta = await image.metadata();
     width = meta.width ?? null;
     height = meta.height ?? null;
+    if (!width || !height || width < 64 || height < 64) {
+      throw new Error("Images must be at least 64 pixels on each side so they can be shown on the public site");
+    }
     const optimized = await image
       .resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
       .webp({ quality: 78 })

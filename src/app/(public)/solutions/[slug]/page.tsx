@@ -39,7 +39,9 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
         <h1>{solution.name}</h1>
         <p>{solution.fullDescription}</p>
         <p className="callout">{solution.sajiloflowEndorsement}</p>
-        {solution.imageMediaId ? <img src={`/media/${solution.imageMediaId}`} alt={solution.name} /> : null}
+        {solution.imageMediaId ? (
+          <img className="content-image" src={`/media/${solution.imageMediaId}?size=content`} alt={solution.name} width={1280} height={720} />
+        ) : null}
         <div className="grid">
           <article className="card"><h2>Problems addressed</h2><ul>{list(solution.problems).map((item) => <li key={item}>{item}</li>)}</ul></article>
           <article className="card"><h2>Capabilities</h2><ul>{list(solution.capabilities).map((item) => <li key={item}>{item}</li>)}</ul></article>

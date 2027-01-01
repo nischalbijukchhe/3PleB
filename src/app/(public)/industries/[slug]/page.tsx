@@ -31,7 +31,7 @@ export default async function IndustryDetailPage({ params }: { params: Promise<{
         <div className="eyebrow">Industry</div>
         <h1>{industry.name}</h1>
         <p>{industry.description}</p>
-        {industry.imageMediaId ? <img src={`/media/${industry.imageMediaId}`} alt={industry.name} /> : null}
+        {industry.imageMediaId ? <img className="content-image" src={`/media/${industry.imageMediaId}?size=content`} alt={industry.name} /> : null}
         <div className="grid">
           <article className="card"><h2>Challenges</h2><ul>{list(industry.challenges).map((item) => <li key={item}>{item}</li>)}</ul></article>
           <article className="card"><h2>Use cases</h2><ul>{list(industry.useCases).map((item) => <li key={item}>{item}</li>)}</ul></article>
