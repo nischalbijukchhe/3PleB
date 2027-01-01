@@ -1,0 +1,492 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleKey {
+  SUPER_ADMIN
+  ADMINISTRATOR
+  EDITOR
+  AUTHOR
+  VIEWER
+}
+
+enum ContentStatus {
+  DRAFT
+  REVIEW
+  APPROVED
+  PUBLISHED
+  UNPUBLISHED
+  SCHEDULED
+}
+
+enum EnquiryStatus {
+  NEW
+  ASSIGNED
+  IN_PROGRESS
+  RESPONDED
+  CLOSED
+}
+
+enum MediaKind {
+  IMAGE
+  DOCUMENT
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  name         String
+  passwordHash String
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  roles        UserRole[]
+  sessions     Session[]
+  auditLogs    AuditLog[]
+  assignedEnquiries EnquiryAssignment[] @relation("Assignee")
+  assignmentsMade   EnquiryAssignment[] @relation("Assigner")
+  enquiryNotes EnquiryNote[]
+  revisions    ContentRevision[]
+
+  @@index([email])
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         RoleKey          @unique
+  name        String
+  description String
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  description String
+  roles       RolePermission[]
+}
+
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model MediaAsset {
+  id           String    @id @default(uuid()) @db.Uuid
+  filename     String
+  originalName String
+  mimeType     String
+  kind         MediaKind
+  byteSize     Int
+  width        Int?
+  height       Int?
+  altText      String    @default("")
+  category     String    @default("general")
+  storageKey   String    @unique
+  optimizedKey String?
+  checksum     String
+  createdById  String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([kind, category])
+  @@index([originalName])
+}
+
+model Page {
+  id                 String        @id @default(uuid()) @db.Uuid
+  title              String
+  slug               String        @unique
+  template           String        @default("standard")
+  status             ContentStatus @default(DRAFT)
+  systemKey          String?       @unique
+  featuredMediaId    String?       @db.Uuid
+  seoTitle           String        @default("")
+  seoDescription     String        @default("")
+  canonicalUrl       String        @default("")
+  ogTitle            String        @default("")
+  ogDescription      String        @default("")
+  ogImageId          String?       @db.Uuid
+  noIndex            Boolean       @default(false)
+  structuredData     Json?
+  scheduledAt        DateTime?
+  publishedAt        DateTime?
+  createdById        String?       @db.Uuid
+  updatedById        String?       @db.Uuid
+  approvedById       String?       @db.Uuid
+  publishedById      String?       @db.Uuid
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  sections           PageSection[]
+
+  @@index([status, slug])
+}
+
+model PageSection {
+  id        String  @id @default(uuid()) @db.Uuid
+  pageId    String  @db.Uuid
+  type      String
+  sortOrder Int
+  visible   Boolean @default(true)
+  config    Json
+  page      Page    @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, sortOrder])
+}
+
+model ContentRevision {
+  id         String   @id @default(uuid()) @db.Uuid
+  entityType String
+  entityId   String   @db.Uuid
+  snapshot   Json
+  note       String   @default("")
+  createdById String? @db.Uuid
+  createdAt  DateTime @default(now())
+  createdBy  User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+}
+
+model PlatformProfile {
+  id                       String        @id @default(uuid()) @db.Uuid
+  introduction             String
+  positioning              String
+  orchestration            String
+  agentsContent            String
+  peopleContent            String
+  systemsContent           String
+  deterministicExecution   String
+  rulesAndPolicies         String
+  governance               String
+  integrations             String
+  demoCtaLabel             String
+  demoCtaHref              String
+  status                   ContentStatus @default(PUBLISHED)
+  seoTitle                 String        @default("")
+  seoDescription           String        @default("")
+  canonicalUrl             String        @default("")
+  ogTitle                  String        @default("")
+  ogDescription            String        @default("")
+  ogImageId                String?       @db.Uuid
+  noIndex                  Boolean       @default(false)
+  updatedById              String?       @db.Uuid
+  publishedById            String?       @db.Uuid
+  publishedAt              DateTime?
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
+  capabilities             PlatformCapability[]
+  faqs                     PlatformFaq[]
+}
+
+model PlatformCapability {
+  id         String          @id @default(uuid()) @db.Uuid
+  profileId  String          @db.Uuid
+  groupKey   String
+  title      String
+  body       String
+  sortOrder  Int
+  profile    PlatformProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, sortOrder])
+}
+
+model PlatformFaq {
+  id        String          @id @default(uuid()) @db.Uuid
+  profileId String          @db.Uuid
+  question  String
+  answer    String
+  sortOrder Int
+  profile   PlatformProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, sortOrder])
+}
+
+model SolutionCategory {
+  id        String     @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String     @unique
+  solutions Solution[]
+}
+
+model Solution {
+  id                      String            @id @default(uuid()) @db.Uuid
+  name                    String
+  slug                    String            @unique
+  categoryId              String?           @db.Uuid
+  shortDescription        String
+  fullDescription         String
+  problems                Json
+  capabilities            Json
+  features                Json
+  targetCustomers         Json
+  externalDomain          String            @default("")
+  exploreCtaLabel         String            @default("Explore")
+  exploreCtaHref          String            @default("")
+  demoCtaLabel            String            @default("Request a demo")
+  demoCtaHref             String            @default("/contact")
+  sajiloflowEndorsement   String            @default("Powered by SajiloFlow")
+  iconMediaId             String?           @db.Uuid
+  imageMediaId            String?           @db.Uuid
+  status                  ContentStatus     @default(DRAFT)
+  seoTitle                String            @default("")
+  seoDescription          String            @default("")
+  canonicalUrl            String            @default("")
+  ogTitle                 String            @default("")
+  ogDescription           String            @default("")
+  ogImageId               String?           @db.Uuid
+  noIndex                 Boolean           @default(false)
+  scheduledAt             DateTime?
+  publishedAt             DateTime?
+  createdById             String?           @db.Uuid
+  updatedById             String?           @db.Uuid
+  approvedById            String?           @db.Uuid
+  publishedById           String?           @db.Uuid
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+  category                SolutionCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  industries              SolutionIndustry[]
+
+  @@index([status, slug])
+}
+
+model Industry {
+  id                   String             @id @default(uuid()) @db.Uuid
+  name                 String
+  slug                 String             @unique
+  description          String
+  challenges           Json
+  useCases             Json
+  platformCapabilities Json
+  imageMediaId         String?            @db.Uuid
+  status               ContentStatus      @default(DRAFT)
+  seoTitle             String             @default("")
+  seoDescription       String             @default("")
+  canonicalUrl         String             @default("")
+  ogTitle              String             @default("")
+  ogDescription        String             @default("")
+  ogImageId            String?            @db.Uuid
+  noIndex              Boolean            @default(false)
+  scheduledAt          DateTime?
+  publishedAt          DateTime?
+  createdById          String?            @db.Uuid
+  updatedById          String?            @db.Uuid
+  approvedById         String?            @db.Uuid
+  publishedById        String?            @db.Uuid
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  solutions            SolutionIndustry[]
+
+  @@index([status, slug])
+}
+
+model SolutionIndustry {
+  solutionId String   @db.Uuid
+  industryId String   @db.Uuid
+  solution   Solution @relation(fields: [solutionId], references: [id], onDelete: Cascade)
+  industry   Industry @relation(fields: [industryId], references: [id], onDelete: Cascade)
+
+  @@id([solutionId, industryId])
+}
+
+model ArticleCategory {
+  id             String    @id @default(uuid()) @db.Uuid
+  name           String
+  slug           String    @unique
+  seoTitle       String    @default("")
+  seoDescription String    @default("")
+  articles       Article[]
+}
+
+model ArticleTag {
+  id       String              @id @default(uuid()) @db.Uuid
+  name     String
+  slug     String              @unique
+  articles ArticleTagRelation[]
+}
+
+model Article {
+  id             String          @id @default(uuid()) @db.Uuid
+  title          String
+  slug           String          @unique
+  excerpt        String
+  body           Json
+  contentType    String          @default("article")
+  featuredMediaId String?        @db.Uuid
+  authorName     String
+  categoryId     String?         @db.Uuid
+  status         ContentStatus   @default(DRAFT)
+  seoTitle       String          @default("")
+  seoDescription String          @default("")
+  canonicalUrl   String          @default("")
+  ogTitle        String          @default("")
+  ogDescription  String          @default("")
+  ogImageId      String?         @db.Uuid
+  noIndex        Boolean         @default(false)
+  scheduledAt    DateTime?
+  publishedAt    DateTime?
+  createdById    String?         @db.Uuid
+  updatedById    String?         @db.Uuid
+  approvedById   String?         @db.Uuid
+  publishedById  String?         @db.Uuid
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  category       ArticleCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags           ArticleTagRelation[]
+
+  @@index([status, publishedAt])
+  @@index([categoryId])
+}
+
+model ArticleTagRelation {
+  articleId String     @db.Uuid
+  tagId     String     @db.Uuid
+  article   Article    @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag       ArticleTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+}
+
+model NavigationMenu {
+  id        String           @id @default(uuid()) @db.Uuid
+  key       String           @unique
+  name      String
+  items     NavigationItem[]
+}
+
+model NavigationItem {
+  id          String          @id @default(uuid()) @db.Uuid
+  menuId      String          @db.Uuid
+  parentId    String?         @db.Uuid
+  label       String
+  href        String
+  sortOrder   Int
+  visible     Boolean         @default(true)
+  external    Boolean         @default(false)
+  systemKey   String?
+  cta         Boolean         @default(false)
+  menu        NavigationMenu  @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  parent      NavigationItem? @relation("NavTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    NavigationItem[] @relation("NavTree")
+
+  @@index([menuId, sortOrder])
+}
+
+model Enquiry {
+  id               String        @id @default(uuid()) @db.Uuid
+  name             String
+  organization     String
+  email            String
+  phone            String        @default("")
+  country          String        @default("")
+  enquiryType      String
+  solutionId       String?       @db.Uuid
+  message          String
+  consent          Boolean
+  status           EnquiryStatus @default(NEW)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  assignments      EnquiryAssignment[]
+  notes            EnquiryNote[]
+
+  @@index([status, createdAt])
+  @@index([email])
+}
+
+model EnquiryAssignment {
+  id           String   @id @default(uuid()) @db.Uuid
+  enquiryId    String   @db.Uuid
+  assigneeId   String   @db.Uuid
+  assignedById String   @db.Uuid
+  createdAt    DateTime @default(now())
+  enquiry      Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  assignee     User     @relation("Assignee", fields: [assigneeId], references: [id], onDelete: Cascade)
+  assignedBy   User     @relation("Assigner", fields: [assignedById], references: [id], onDelete: Cascade)
+
+  @@index([enquiryId])
+}
+
+model EnquiryNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  enquiryId String   @db.Uuid
+  authorId  String   @db.Uuid
+  body      String
+  createdAt DateTime @default(now())
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([enquiryId, createdAt])
+}
+
+model PublicationSchedule {
+  id          String   @id @default(uuid()) @db.Uuid
+  entityType  String
+  entityId    String   @db.Uuid
+  publishAt   DateTime
+  processedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([publishAt, processedAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String   @default("")
+  summary    String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model FormConfig {
+  id            String @id @default(uuid()) @db.Uuid
+  key           String @unique
+  title         String
+  intro         String
+  consentLabel  String
+  enquiryTypes  Json
+  successMessage String
+  updatedAt     DateTime @updatedAt
+}
