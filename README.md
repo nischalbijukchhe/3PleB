@@ -1,107 +1,32 @@
-# 3Ple B (Bug Bounty Bundle)
+# Purpleclone corporate website and CMS
 
-![3Ple B](https://img.shields.io/badge/Bug%20Bounty-Bundle-green) ![License](https://img.shields.io/github/license/1hehaq/3PleB)
+This repository is the Purpleclone corporate website with an integrated content management system. It replaces the former bug-bounty installer.
 
-3Ple B stands out for its portability and efficiency. It streamlines the setup process by installing only the essential tools for bug bounty and penetration testing, avoiding unnecessary software. Whether you're configuring a new OS, VMs, or cloud instances, this single script ensures a clean, consistent setup with minimal effort. It keeps your system lightweight and high-performing by focusing only on what's needed.
+The public site and the CMS share one Next.js application and one PostgreSQL database. Routine content changes are made in `/admin`. SajiloFlow remains the enterprise orchestration platform behind Purpleclone solutions. The CMS manages website content only.
 
-![Screenshot 2024-09-04 131650](https://github.com/user-attachments/assets/fa8281e4-b1c8-4e14-85ca-9596ad94039a)
+## Run locally
 
-----
-
-## Overview
-
-The `3Ple B` script handles:
-
-→  Installation of essential programming languages and package managers like Go, CMake, Pip, and Cargo.
-
-→  Automated installation of various bug bounty tools, including subdomain enumeration, fuzzing, web reconnaissance, and more.
-
-→  A detailed list of recommended wordlists to be manually installed for enhanced performance.
-
-### Workflow Example
-----
->📌 Start Fresh: Boot into a clean OS with no pre-installed bloatware.
-
->📌 Run 3Ple B: Execute the script to automatically install your entire bug bounty toolkit.
-
->📌 Get to Work: Once completed, you are ready to start bug hunting and pentesting without any unnecessary clutter on your system.
-
-----
-
-## Included Tools
-
-|                |              |             |            |            |             |             |
-|----------------|--------------|-------------|------------|------------|-------------|-------------|
-| `unzip`          | `wget`         | `tar`         | `go`         | `cmake`      | `pip`         | `cargo`       |
-| `ruby`           | `xsstrike`     | `dalfox`      | `puredns`    | `httprobe`   | `naabu`       | `hakrawler`   |
-| `gospider`       | `LinkFinder`   | `SecretFinder` | `subjs`      | `xnLinkFinder` | `cors`       | `gobuster`    |
-| `nikto`          | `wpscan`       | `jq`          | `x8`         | `urldedupe`  | `qsreplace`   | `gau`         |
-| `gf`             | `waybackurls`  | `uro`         | `ffuf`       | `anew`       | `subfinder`   | `httpx`       |
-| `nmap`           | `dirsearch`    | `amass`       | `sublist3r`  | `assetfinder` | `nuclei`      | `massdns`     |
-| `shuffledns`     | `paramspider`  | `arjun`       | `katana`     | `sqlmap`     | `ghauri`      |             |
-
-
-### Prerequisites
-
-Before using `3Ple B`, make sure your system meets the following prerequisites:
-
-> - **Operating System**: Ubuntu/Debian-based distributions (support for other Linux distributions may vary).
-> - **Root Privileges**: The script uses `sudo` for package installations. Ensure you have the necessary permissions.
-> - **Internet Connection**: A stable internet connection is required to download the tools and dependencies.
-
-## How to Install and Use
-
-### 1. Clone the Repository
+1. Install Node.js 20+ and PostgreSQL.
+2. Copy `.env.example` to `.env`.
+3. Set `DATABASE_URL`.
+4. Set `SEED_SUPER_ADMIN_EMAIL` and `SEED_SUPER_ADMIN_PASSWORD`. The password must be at least 12 characters and must come from the environment. It is not stored in git.
+5. Install, migrate, seed, and start:
 
 ```bash
-sudo su
-```
-```bash
-git clone https://github.com/1hehaq/3PleB.git && cd 3PleB
-```
-### 2. Make the Script Executable
-```bash
-chmod +x 3pleb.sh
-```
-### 3. Run the Script
-```bash
-./3pleb.sh
+npm install
+npx prisma migrate dev
+npm run db:seed
+npm run dev
 ```
 
-The script will automatically check if a package or tool is installed and install it if necessary.
+Open `http://localhost:3000` for the public site and `http://localhost:3000/admin/login` for the CMS. Sign in with the seeded Super Admin email and the password from `SEED_SUPER_ADMIN_PASSWORD`.
 
-### Example Output
-```
-[!] go is not installed. Preparing to install...
-[*] go installed in 35 seconds
-[^] cmake is already installed in your system!
-```
-### 4. Manually Install Wordlists
-After running the script, you'll need to manually install the recommended wordlists:
+## Documentation
 
-* SecLists: [SecLists GitHub](https://github.com/danielmiessler/SecLists)
-* OneListForAll: [OneListForAll GitHub](https://github.com/six2dez/OneListForAll)
-* bbFuzzing: [bbFuzzing GitHub](https://github.com/reewardius/bbFuzzing.txt.git)
-* PayloadsAllTheThings: [PayloadsAllTheThings GitHub](https://github.com/swisskyrepo/PayloadsAllTheThings.git)
-* Dirsearch Wordlist: [Dirsearch Wordlist](https://github.com/maurosoria/dirsearch/blob/master/db/dicc.txt)
-* Gf-Patterns: [Gf-Patterns GitHub](https://github.com/1ndianl33t/Gf-Patterns)
-* More Gf-Patterns: [Gf-Patterns Collection GitHub](https://github.com/emadshanab/Gf-Patterns-Collection.git)
-* Nuclei-Templates: [Nuclei-Templates GitHub](https://github.com/projectdiscovery/nuclei-templates.git)
-* Commonspeak2: [Commonspeak2 Wordlist](https://wordlists-cdn.assetnote.io/data/manual/best-dns-wordlist.txt)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Backup and recovery](docs/BACKUP_RECOVERY.md)
+- [Testing report](docs/TESTING.md)
 
+## Content model
 
-The script will provide the full list of wordlists and corresponding links when it's run.
-
-## Customization
-You can easily modify or extend the script by:
-
-Adding new tools to the tools array in the `install_tools()` function.
-Including additional commands for package installations in the `install_packages()` function.
-Make sure to follow the existing syntax for consistency.
-
-### Troubleshooting
-* Installation Errors: If the script is unable to install a tool, a message will prompt you to install it manually.
-* Missing Dependencies: Ensure all package managers like apt, pip, and go are installed and functioning properly on your system.
-
-## Contributing
-If you have suggestions to improve the script or to add more useful tools, please open a pull request or submit an issue on GitHub. I wish to see a contribution from you!
+Administrators can add solutions, industries, pages, articles, navigation items, and media without changing application code. Every solution is associated with SajiloFlow. Seeded copy uses the approved tagline, “Clone the vision, Power the Future.”, and the SajiloFlow positioning, “THE FOUNDATION OF CERTAINTY.”
